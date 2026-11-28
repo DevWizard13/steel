@@ -7,7 +7,7 @@ fn main() {
 }
 
 parser! {
-    pub program: decs=dec$(comment | ws)+ -> Ast { Ast::new(decs) }
+    pub program: decs=dec$ignore+ -> Ast { Ast::new(decs) }
 
     pub dec: ident=id ws "=" ws value=val -> Dec { Dec {id: ident.to_string(), val: value} }
     id=<'a'-'z' ('a'-'z' | '0'-'9' | "_")*> -> &str;
@@ -49,6 +49,8 @@ parser! {
         c=[^"u"] => c,
     } -> char;
     num = <'0'-'9'> -> &str;
-    ws = #["\t "]*;
-    comment = '#' #[^"\n"];
+
+    ignore = (ws | comment)*;
+    ws = #["\t\r\n "];
+    comment = '#' #[^"\n"]*;
 }
