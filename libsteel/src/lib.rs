@@ -31,21 +31,6 @@ pub enum Type {
     Custom(String, Vec<Type>),
 }
 
-impl FromStr for Type {
-    type Err = TypeErr;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
-            "int" => Ok(Type::Int),
-            "str" => Ok(Type::Str),
-            "flt" => Ok(Type::Flt),
-            "cha" => Ok(Type::Cha),
-            "boo" => Ok(Type::Boo),
-            unknown => Err(TypeErr(unknown.to_string())),
-        }
-    }
-}
-
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct TypeErr(String);
 
@@ -57,7 +42,7 @@ pub enum Val {
     Cha(char),
     Boo(bool),
     Lst(Vec<Val>),
-    Map(HashMap<String, Box<Val>>),
+    Map(HashMap<String, Val>),
     Tup(Vec<Val>),
     Sys(Sys),
 }
