@@ -5,7 +5,7 @@ use ron::*;
 use untwine::{self, parser, parser_repl};
 
 fn main() {
-    println!("{:?}", parser_repl(blk));
+    println!("{:?}", parser_repl(sys));
 }
 
 parser! {
@@ -31,11 +31,11 @@ parser! {
     map: "map(" vals=kvp$lst_sep* lst_sep? ")" -> Val { Val::Map(HashMap::from_iter(vals)) }
     typ_val: t=typ -> Val { Val::Typ(t) }
 
-    pub sys: i=typ$lst_sep+ lst_sep? "->" b=blk "->>" o=typ -> Val { Val::Sys(Sys::new(i, b, o)) }
+    pub sys: i=typ$lst_sep+ lst_sep? ws* "->" b=blk "->>" ws* o=typ -> Val { Val::Sys(Sys::new(i, b, o)) }
 
     pub lin: l=ln_elem$pipe+ -> Line { Line::new(l) }
     pub ln_blk: "{" b=blk "}" -> LnElem { LnElem::Blk(b) }
-    pub blk: b=lin$ln_sep+ ln_sep? -> Blk { Blk::new(b) }
+    pub blk: ws* b=lin$ln_sep+ ln_sep? ws* -> Blk { Blk::new(b) }
     ln_elem = (par | ln_cmd | ln_blk) -> LnElem;
     par: "-<" l=lin ">-" -> LnElem { LnElem::Par(l) }
     ln_cmd: c=cmd -> LnElem { LnElem::Cmd(c) }
