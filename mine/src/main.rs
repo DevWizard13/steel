@@ -5,7 +5,7 @@ use ron::*;
 use untwine::{self, parser, parser_repl};
 
 fn main() {
-    println!("{:?}", parser_repl(program));
+    println!("{:?}", parser_repl(cmd));
 }
 
 parser! {
@@ -13,7 +13,8 @@ parser! {
 
     pub dec: ident=id ws "=" ws value=val -> Dec { Dec {id: ident.to_string(), val: value} }
     id=<('a'-'z' | 'A'-'Z' | "_") ('a'-'z' | 'A'-'Z' | '0'-'9' | "_")*> -> &str;
-    val=(flt | int | str_val | cha | boo | lst | tup | map) -> Val;
+    id_val: i=id -> Val { Val::Idn(i.to_string()) }
+    val=(flt | int | str_val | cha | boo | lst | tup | map | sys | typ_val | id_val) -> Val;
 
     str_val: lit=str_lit -> Val { Val::Str(lit) }
     int: nums=<num+> -> Val { Val::Int(nums.parse::<i64>().expect("Can't parse numbers"))}
@@ -24,17 +25,32 @@ parser! {
     lst: "lst(" vals=val$lst_sep* lst_sep? ")" -> Val { Val::Lst(vals) }
     tup: "tup(" vals=val$lst_sep* lst_sep? ")" -> Val { Val::Tup(vals) }
     map: "map(" vals=kvp$lst_sep* lst_sep? ")" -> Val { Val::Map(HashMap::from_iter(vals)) }
-    typ = match {
-        "int" => Type::Int,
-        "str" => Type::Str,
-        "flt" => Type::Flt,
-        "cha" => Type::Cha,
-        "boo" => Type::Boo,
-    } -> Type;
+    typ_val: t=typ -> Val { Val::Typ(t) }
 
+    pub sys: i=typ$lst_sep+ lst_sep? "->" b=blk "->>" o=typ -> Val { Val::Sys(Sys::new(i, b, o)) }
+
+    pub lin: l=ln_elem$pipe+ -> Line { Line::new(l) }
+    pub ln_blk: "{" b=blk "}" -> LnElem { LnElem::Blk(b) }
+    blk: b=lin$ln_sep+ ln_sep? -> Blk { Blk::new(b) }
+    ln_elem = (par | ln_cmd) -> LnElem;
+    par: "-<" l=lin ">-" -> LnElem { LnElem::Par(l) }
+    ln_cmd: c=cmd -> LnElem { LnElem::Cmd(c) }
+    pub cmd: main=acc ws args=acc$ws* -> Cmd { Cmd{main, args} }
+    pub acc: f=<id> ":"? l=acc_idx$":"* -> Acc { Acc::new(f.to_string(), l) }
+    acc_idx = (int | str_val | id_val) -> Val;
+    pipe = ws* "|" ws*;
+
+    typ = (simple_typ | complex_typ) -> Type;
     kvp: k=str_lit ":" #[" \n"]* p=val -> (String, Val) {(k, p)}
     str_lit: "\"" chars=<str_char*> "\"" -> String {chars.to_string()}
-    complex_typ: outer=<id+> "[" inner = typ$","+ "]" -> Type {
+    simple_typ = match {
+            "int" => Type::Int,
+            "str" => Type::Str,
+            "flt" => Type::Flt,
+            "cha" => Type::Cha,
+            "boo" => Type::Boo,
+        } -> Type;
+    complex_typ: outer=<id> "[" inner = typ$","+ "]" -> Type {
         match outer {
             "lst" => Type::Lst(Box::new(inner[0].clone())),
             "tup" => Type::Tup(inner),
@@ -58,6 +74,7 @@ parser! {
     num = <'0'-'9'> -> &str;
 
     lst_sep = ws* "," ws*;
+    ln_sep = ws* "," ws*;
     ignore = (ws | comment)*;
     ws = #["\t\r\n "];
     comment = '#' #[^"\n"]*;

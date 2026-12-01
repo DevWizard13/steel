@@ -10,6 +10,10 @@ goal through massively parralel processing by default. For this
 reason, steel will likely not feel like many other programming
 languages you used in the past.
 
+Steel will also follow the Unix philosophy and is designed to be
+as elegant as possible. Items in the langugage are designed to
+be as flexible and composable as possible.
+
 Currently, our next goal is to have a parser that can succesfully
 parse all files in `./examples`.
 
@@ -35,10 +39,64 @@ Learning steel is probably a horrible idea, given the stage of development.
 If you wanna learn a *real* high-performance language, then you should probably
 look at rust. But say you do wanna learn steel. Sadly, there isn't much
 documentation yet. But there is a lot of stuff in `./examples`, which is
-there for learning in addition to reference for parser creation.
+there for learning in addition to reference for parser creation. Read the
+theory in the section below first, though.
 
 If you do decide to read it, start with `cat.steel`. Then read the others
 in whatever order. Read the comments.
+
+**NOTE:** the examples folder is currently outdated. The design was dumb.
+
+### Theory
+
+A program is a set of `dec`s (declarations). A declaration is the binding
+of a value to an identifier. They're declared as `id = val`. To understand
+this, you must understand values. Here are the value types:
+
+- `int`: integer number, `-42`
+- `str`: string value, `"hiiii world!"`
+- `flt`: floating-point number, `3.14`
+- `cha`: character/letter, `'f'`
+- `boo`: boolean true/false, `true`
+- `lst`: list of values: `lst(1, 2, 3,)`
+- `map`: key-value map, `map("first": 1, "third": 3, "second": 2)`
+- `tup`: list of differently typed values, `tup("hi", 5, true)`
+- `sys`: similar to a function, `str -> to_uppercase | replace " " "\t" |> out; -> str`
+- `typ`: type for generics (when they're added), `int`
+- `idn`: identifier, `my_variable`
+- `var`: a writable reference to a value, `var my_variable`
+
+Whatever declaration is named `main` is evaluated first. It is traditionally
+a system, but it can be any item that can be converted into a `str`. The output
+is then printed to the console. Any system has access to global variables and
+those declared within it.
+
+Speaking of systems, you're probably confused about what they are. Think
+of them as a shell command. They're declared like:
+
+```
+typ, typ, typ, -> 
+	to_uppercase | replace " " "\t" |> out;
+	replace "\n" "," | to_lowercase |> cool_file;
+-> str
+```
+
+Lemme explain what's going on. The first line declares the inputs.
+The first input is automatically piped into any line in the system.
+Then, you have a block. Each line runs in parralel. `|>` writes to
+a writable. `out` represents the output of a system. Be careful
+here, as repeated writes to `out` will trigger the next system in
+a pipe multiple times.
+
+The first value a system takes as input represents the value that is
+piped into it, and the latter ones represent an argument. For example,
+`my_sys = 1, 2, 3, -> ... -> 4` would be called as `1 | my_sys 2 3 | 4`,
+if that makes any sense. Also, pipes. Pipes route the output of a sys
+into the first input of the next one. They are **fundamental** to steel.
+You'll use them all the time.
+
+Also, notice all values are 3 characters. This is intentional to make
+column editing easier. You'll see this a lot in the language.
 
 ### Compiler
 
@@ -130,6 +188,11 @@ projects, tabs can also make a noticable difference in
 project size. They're just better overall.
 
 It'll feel natural once you get used to it.
+
+In addition, in *any* situation which allows trailing
+delimiters, such as lists and blocks, you should use them.
+This way, you can move stuff around by yanking and pasting
+it efficiently without having to edit a bunch.
 
 ## Copyright
 
