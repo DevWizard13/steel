@@ -53,6 +53,12 @@ pub enum Val {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
+pub enum HasVal {
+    Val(Val),
+    Acc(Acc),
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Blk(Vec<Line>);
 
 impl Blk {
@@ -94,7 +100,7 @@ pub enum LnElem {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Cmd {
     pub main: Acc,
-    pub args: Vec<Acc>,
+    pub args: Vec<HasVal>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]

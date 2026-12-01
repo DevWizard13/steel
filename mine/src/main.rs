@@ -5,7 +5,7 @@ use ron::*;
 use untwine::{self, parser, parser_repl};
 
 fn main() {
-    println!("{:?}", parser_repl(cmd));
+    println!("{:?}", parser_repl(lin));
 }
 
 parser! {
@@ -15,6 +15,10 @@ parser! {
     id=<('a'-'z' | 'A'-'Z' | "_") ('a'-'z' | 'A'-'Z' | '0'-'9' | "_")*> -> &str;
     id_val: i=id -> Val { Val::Idn(i.to_string()) }
     val=(flt | int | str_val | cha | boo | lst | tup | map | sys | typ_val | id_val) -> Val;
+
+    has_val = (acc_hasval | val_hasval) -> HasVal;
+    val_hasval: v=val -> HasVal { HasVal::Val(v) }
+    acc_hasval: a=acc -> HasVal { HasVal::Acc(a) }
 
     str_val: lit=str_lit -> Val { Val::Str(lit) }
     int: nums=<num+> -> Val { Val::Int(nums.parse::<i64>().expect("Can't parse numbers"))}
@@ -35,7 +39,7 @@ parser! {
     ln_elem = (par | ln_cmd) -> LnElem;
     par: "-<" l=lin ">-" -> LnElem { LnElem::Par(l) }
     ln_cmd: c=cmd -> LnElem { LnElem::Cmd(c) }
-    pub cmd: main=acc ws args=acc$ws* -> Cmd { Cmd{main, args} }
+    pub cmd: main=acc ws? args=has_val$ws* -> Cmd { Cmd{main, args} }
     pub acc: f=<id> ":"? l=acc_idx$":"* -> Acc { Acc::new(f.to_string(), l) }
     acc_idx = (int | str_val | id_val) -> Val;
     pipe = ws* "|" ws*;
