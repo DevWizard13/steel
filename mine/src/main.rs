@@ -5,7 +5,7 @@ use ron::*;
 use untwine::{self, parser, parser_repl};
 
 fn main() {
-    println!("{:?}", parser_repl(lin));
+    println!("{:?}", parser_repl(blk));
 }
 
 parser! {
@@ -35,8 +35,8 @@ parser! {
 
     pub lin: l=ln_elem$pipe+ -> Line { Line::new(l) }
     pub ln_blk: "{" b=blk "}" -> LnElem { LnElem::Blk(b) }
-    blk: b=lin$ln_sep+ ln_sep? -> Blk { Blk::new(b) }
-    ln_elem = (par | ln_cmd) -> LnElem;
+    pub blk: b=lin$ln_sep+ ln_sep? -> Blk { Blk::new(b) }
+    ln_elem = (par | ln_cmd | ln_blk) -> LnElem;
     par: "-<" l=lin ">-" -> LnElem { LnElem::Par(l) }
     ln_cmd: c=cmd -> LnElem { LnElem::Cmd(c) }
     pub cmd: main=acc ws? args=has_val$ws* -> Cmd { Cmd{main, args} }
@@ -78,7 +78,7 @@ parser! {
     num = <'0'-'9'> -> &str;
 
     lst_sep = ws* "," ws*;
-    ln_sep = ws* "," ws*;
+    ln_sep = ws* ";" ws*;
     ignore = (ws | comment)*;
     ws = #["\t\r\n "];
     comment = '#' #[^"\n"]*;
